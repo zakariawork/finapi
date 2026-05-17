@@ -1,0 +1,19 @@
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Virtual environment
+.venv/
+
+# Environment variables and secrets
+.env
+.streamlit/secrets.toml
+
+# Databases
+*.db
+instance/
+
+# macOS
+.DS_Store
