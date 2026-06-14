@@ -32,9 +32,9 @@ Current pipeline:
 
 with st.form("sentiment_form"):
     text = st.text_area(
-        "Financial headline or news text",
+        "Financial headline, paragraph or full article",
         value="Apple shares rise after stronger than expected quarterly profits.",
-        height=120,
+        height=220,
     )
     ticker = st.text_input("Optional ticker", value="AAPL")
     submitted = st.form_submit_button("Analyze sentiment")
@@ -45,10 +45,11 @@ if submitted:
 
     st.success(f"Analysis saved with ID: {analysis_id}")
 
-    col1, col2, col3 = st.columns(3)
+    col1, col2, col3, col4 = st.columns(4)
     col1.metric("Sentiment", result["sentiment"].upper())
     col2.metric("Confidence", f"{result['confidence']:.2%}")
     col3.metric("Model", result["model"])
+    col4.metric("Chunks analyzed", result.get("chunks_analyzed", 1))
 
     st.write("Scores")
     st.json(result["scores"])
@@ -64,7 +65,7 @@ if not rows:
 else:
     df = pd.DataFrame(rows)
 
-    col1, col2, col3 = st.columns(3)
+    col1, col2, col3, col4 = st.columns(4)
     col1.metric("Total analyses", len(df))
     col2.metric("Positive", int((df["sentiment"] == "positive").sum()))
     col3.metric("Negative", int((df["sentiment"] == "negative").sum()))

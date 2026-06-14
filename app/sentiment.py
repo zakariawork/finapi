@@ -89,6 +89,7 @@ def _keyword_financial_sentiment(text: str) -> dict[str, Any]:
         "confidence": scores[sentiment],
         "scores": scores,
         "model": "keyword-financial-baseline",
+        "chunks_analyzed": 1,
     }
 
 
@@ -103,17 +104,38 @@ def _load_finbert_pipeline():
     )
 
 
+def _split_into_chunks(text: str, tokenizer, max_tokens: int = 500):
+    token_ids = tokenizer.encode(text, add_special_tokens=False)
+    chunks = []
+
+    for start in range(0, len(token_ids), max_tokens):
+        chunk_ids = token_ids[start:start + max_tokens]
+        chunks.append((tokenizer.decode(chunk_ids), len(chunk_ids)))
+
+    return chunks
+
+
 def _finbert_sentiment(text: str) -> dict[str, Any]:
     classifier = _load_finbert_pipeline()
-    output = classifier(text)[0]
+    chunks = _split_into_chunks(text, classifier.tokenizer)
 
-    scores = {"positive": 0.0, "neutral": 0.0, "negative": 0.0}
+    totals = {"positive": 0.0, "neutral": 0.0, "negative": 0.0}
+    total_tokens = 0
 
-    for item in output:
-        label = item["label"].lower()
-        if label in scores:
-            scores[label] = round(float(item["score"]), 4)
+    for chunk_text, token_count in chunks:
+        output = classifier(chunk_text, truncation=True)[0]
 
+        for item in output:
+            label = item["label"].lower()
+            if label in totals:
+                totals[label] += float(item["score"]) * token_count
+
+        total_tokens += token_count
+
+    scores = {
+        label: round(value / total_tokens, 4)
+        for label, value in totals.items()
+    }
     sentiment = max(scores, key=scores.get)
 
     return {
@@ -121,6 +143,7 @@ def _finbert_sentiment(text: str) -> dict[str, Any]:
         "confidence": scores[sentiment],
         "scores": scores,
         "model": "ProsusAI/finbert",
+        "chunks_analyzed": len(chunks),
     }
 
 
@@ -128,7 +151,7 @@ def analyze_sentiment(text: str) -> dict[str, Any]:
     if not text or not text.strip():
         raise ValueError("Text must not be empty.")
 
-    use_finbert = os.getenv("USE_FINBERT", "false").lower() == "true"
+    use_finbert = os.getenv("USE_FINBERT", "true").lower() == "true"
 
     if use_finbert:
         try:
