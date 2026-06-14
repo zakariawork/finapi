@@ -1,3 +1,13 @@
+---
+title: FinSentinel
+emoji: 📈
+colorFrom: blue
+colorTo: red
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # FinSentinel
 
 FinSentinel is a university project for financial sentiment analysis.
